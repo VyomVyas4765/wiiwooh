@@ -80,7 +80,13 @@ function startRound() {
     add: fake(),
     tweens: fake(),
     cameras: { main: fake() },
-  }) as unknown as { init(): void; create(): void; update(): void; finish(): void };
+  }) as unknown as {
+    seats: { score: number; streak: number }[];
+    init(): void;
+    create(): void;
+    update(): void;
+    finish(): void;
+  };
   scene.init();
   scene.create();
   return { scene, onRoundEnd, halves, listeners, target, shutdown: () => shutdown() };
@@ -148,6 +154,18 @@ describe("Fruit Slash round", () => {
       0,
     ); // halves part across it
     expect(left.velocity![0]).toBeCloseTo(-right.velocity![0]);
+  });
+
+  it("keeps a streak until a bomb or a miss, without changing the score", () => {
+    const { scene, target } = startRound();
+    const streaks = ["fs-fruit-1", "fs-fruit-2", "fs-bomb", "fs-fruit-3", ""].map((key, i) => {
+      if (key) target(key, 500, 500);
+      swing("p1", i + 1);
+      scene.update();
+      return scene.seats[0].streak;
+    });
+    expect(streaks).toEqual([1, 2, 0, 1, 0]);
+    expect(scene.seats[0].score).toBe(10 + 10 - 30 + 10);
   });
 
   it("removes its resize listener on shutdown", () => {
